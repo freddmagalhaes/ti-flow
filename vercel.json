@@ -7,11 +7,11 @@
   "rewrites": [
     {
       "source": "/entrar",
-      "destination": "/app-shell.html"
+      "destination": "/app-shell"
     },
     {
       "source": "/app",
-      "destination": "/app-shell.html"
+      "destination": "/app-shell"
     }
   ],
   "cleanUrls": true,

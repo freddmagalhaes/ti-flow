@@ -1,4 +1,6 @@
 import PublicHome from './PublicHome';
+import {updatePublicMetadata} from './public-seo';
+import type {PublicPage} from './public-seo';
 import PublicContact from './PublicContact';
 import {useEffect,useState} from 'react';
 import {MessageCircle,BookOpen,CheckCircle2,LayoutGrid,LockKeyhole,Mail,Moon,Search,ShieldCheck,Sun,Users,History,ChevronRight} from 'lucide-react';
@@ -44,11 +46,18 @@ const guides=[
  ]}
 ];
 const errorMessage=(e:unknown)=>e instanceof Error?e.message:'Não foi possível concluir. Tente novamente.';
-export default function Blog(){
- const path=window.location.pathname.replace(/\/$/,''),slug=path.split('/')[2],article=guides.find(g=>g.slug===slug),newsletter=slug==='newsletter',home=path==='',contact=slug==='contato';
- const [theme,setTheme]=useState(()=>localStorage.getItem('ti-flow-theme')??'light'),[query,setQuery]=useState('');
+export const publicPages:PublicPage[]=[
+ {path:'/',title:'TI Flow — Gestão de tarefas e Kanban para equipes de TI',description:'Organize sua equipe de TI com quadro Kanban, responsáveis, prioridades, prazos e subtarefas. Cada empresa com seu ambiente no TI Flow.'},
+ {path:'/blog',title:'Guia de uso e novidades · TI Flow',description:'Conheça o TI Flow: tutoriais para organizar atividades, gerenciar equipes, acompanhar prazos e preservar o histórico das entregas.'},
+ {path:'/blog/newsletter',title:'Newsletter — Dicas e novidades · TI Flow',description:'Receba dicas e novidades do TI Flow por e-mail. Inscreva-se e confirme sua assinatura para acompanhar as melhorias do produto.'},
+ {path:'/blog/contato',title:'Contato comercial e suporte · TI Flow',description:'Fale com a equipe do TI Flow para conhecer o sistema de gestão de tarefas, tirar dúvidas ou solicitar suporte.'},
+ ...guides.map(g=>({path:'/blog/'+g.slug,title:g.title+' · TI Flow',description:g.description,article:true}))
+];
+export default function Blog({pathname=typeof window==='undefined'?'/':window.location.pathname}:{pathname?:string}={}){
+ const path=pathname.replace(/\/$/,''),slug=path.split('/')[2],article=guides.find(g=>g.slug===slug),newsletter=slug==='newsletter',home=path==='',contact=slug==='contato';
+ const [theme,setTheme]=useState(()=>typeof window==='undefined'?'light':localStorage.getItem('ti-flow-theme')??'light'),[query,setQuery]=useState('');
  useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('ti-flow-theme',theme);},[theme]);
- useEffect(()=>{document.title=`${article?.title??(home?'Organize sua equipe':contact?'Contato':newsletter?'Newsletter':'Guia e novidades')} · TI Flow`;},[slug]);
+ useEffect(()=>{const page=publicPages.find(p=>p.path===(path||'/'));updatePublicMetadata(page??{path:path||'/',title:'Página não encontrada · TI Flow',description:'Consulte os guias de uso do TI Flow.'},!!page&&!window.location.search.match(/[?&](confirm|unsubscribe)=/));},[path]);
  const searchable=(value:string)=>value.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const shown=guides.filter(g=>searchable(`${g.title} ${g.description} ${g.category} ${g.sections.flat().join(' ')}`).includes(searchable(query)));
  return <div className="blog-site"><header className="blog-header"><a className="blog-brand" href="/"><span className="blog-mark">F.</span>tiflow<span>.</span><small>GUIA & NOVIDADES</small></a><nav aria-label="Navegação pública"><a href="/#planos">Planos</a><a href="/blog" aria-current={!slug&&!home?'page':undefined}>Guia de uso</a><a href="/blog/newsletter" aria-current={newsletter?'page':undefined}>Newsletter</a><a href="/blog/contato" aria-current={contact?'page':undefined}>Contato</a><button className="icon-btn" aria-label={theme==='light'?'Usar tema escuro':'Usar tema claro'} onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?<Moon size={19}/>:<Sun size={19}/>}</button><a className="btn btn-primary" href="/entrar">Acessar painel</a></nav></header>
@@ -56,7 +65,7 @@ export default function Blog(){
  </main><footer className="blog-footer"><a className="blog-brand" href="/blog">tiflow<span>.</span></a><span>Clareza para planejar. Espaço para realizar.</span><a href="/entrar">Acessar meu ambiente</a></footer><a className="public-whatsapp" href="https://wa.me/5531989805397" target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp"><MessageCircle size={25}/><span>WhatsApp</span></a></div>;
 }
 function NewsletterForm(){
- const params=new URLSearchParams(window.location.search),confirm=params.get('confirm'),unsubscribe=params.get('unsubscribe'),token=confirm??unsubscribe;
+ const params=new URLSearchParams(typeof window==='undefined'?'':window.location.search),confirm=params.get('confirm'),unsubscribe=params.get('unsubscribe'),token=confirm??unsubscribe;
  const [email,setEmail]=useState(''),[consent,setConsent]=useState(false),[website,setWebsite]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[done,setDone]=useState(false);
  useEffect(()=>{if(token){window.history.replaceState({},'',window.location.pathname);document.querySelector<HTMLMetaElement>('meta[name="referrer"]')?.setAttribute('content','no-referrer');}},[]);
  async function submit(){setError('');setBusy(true);try{await gateway(token?(confirm?'newsletter/confirm':'newsletter/unsubscribe'):'newsletter/subscribe',token?{token}:{email,consent,website},true);setDone(true);setEmail('');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}

@@ -8,7 +8,9 @@ const {render,publicPages}=await import(pathToFileURL(resolve('.cache/public-ren
 const shell=await readFile('dist/index.html','utf8');
 const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const env=loadEnv('production',process.cwd(),'GOOGLE_SITE_VERIFICATION');
-const verification=process.env.GOOGLE_SITE_VERIFICATION||env.GOOGLE_SITE_VERIFICATION;
+// Search Console ownership token is public HTML metadata, not an API credential.
+const publicSeo=JSON.parse(await readFile('config/public-seo.json','utf8'));
+const verification=process.env.GOOGLE_SITE_VERIFICATION||env.GOOGLE_SITE_VERIFICATION||publicSeo.googleSiteVerification;
 function document(page,html,indexable=true){
  const url=origin+page.path;
  const schema=[{'@context':'https://schema.org','@type':'WebSite','@id':origin+'/#website',name:'TI Flow',alternateName:'Flow',url:origin+'/',inLanguage:'pt-BR'},{'@context':'https://schema.org','@type':page.article?'TechArticle':'WebPage',headline:page.title,name:page.title,description:page.description,url,inLanguage:'pt-BR',isPartOf:{'@id':origin+'/#website'}}];

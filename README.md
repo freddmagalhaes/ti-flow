@@ -1,5 +1,7 @@
 # TI Flow
 
+O aplicativo Android/iOS está em [mobile/](mobile/README.md), com dependências próprias. O escopo aprovado fica em [docs/mobile/ESCOPO.md](docs/mobile/ESCOPO.md) e a arquitetura em [docs/mobile/ARQUITETURA.md](docs/mobile/ARQUITETURA.md). A primeira versão móvel é uma demonstração local para Expo Go, sem enviar dados ao ambiente de produção.
+
 Aplicação em React, TypeScript e Supabase para a equipe Automações TI.
 
 ## Empresas e níveis de administração

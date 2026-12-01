@@ -37,6 +37,7 @@ pnpm-debug.log*
 
 # Estado local das plataformas e ferramentas
 .vercel/
+.expo/
 .sites/
 supabase/.temp/
 supabase/.branches/

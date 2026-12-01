@@ -127,19 +127,19 @@ describe('Activity notification queue',()=>{
   expect((await db.query("select has_table_privilege('authenticated','activity_email_jobs','select') as allowed")).rows[0]).toMatchObject({allowed:false});
  });
  it('schedules Friday warnings for Monday deadlines, respects business hours and prevents duplicate reminders',async()=>{
-  await as(adminA);const c=await card(techA,companyA);await db.query("update activities set due_date='2026-11-30' where id=$1",[c.id]);await root();
+  await as(adminA);const c=await card(techA,companyA);await db.query("update activities set start_date='2026-11-01',due_date='2026-11-30' where id=$1",[c.id]);await root();
   await db.query("select private.schedule_activity_emails('2026-11-27 11:00:00+00')");expect((await db.query("select * from activity_email_jobs where kind='due_soon'")).rows).toHaveLength(0);
   await db.query("select private.schedule_activity_emails('2026-11-27 12:00:00+00')");await db.query("select private.schedule_activity_emails('2026-11-27 13:00:00+00')");
   expect((await db.query("select * from activity_email_jobs where kind='due_soon'")).rows).toHaveLength(1);
   await db.query("select private.schedule_activity_emails('2026-12-01 12:00:00+00')");expect((await db.query("select * from activity_email_jobs where kind='overdue'")).rows).toHaveLength(1);
  });
  it('groups late activities into one daily summary per responsible person and company',async()=>{
-  await as(adminA);const a=await card(techA,companyA),b=await card(techA,companyA);await db.query("update activities set due_date='2026-11-30' where id=any($1)",[[a.id,b.id]]);await root();
+  await as(adminA);const a=await card(techA,companyA),b=await card(techA,companyA);await db.query("update activities set start_date='2026-11-01',due_date='2026-11-30' where id=any($1)",[[a.id,b.id]]);await root();
   await db.query("select private.schedule_activity_emails('2026-12-02 12:00:00+00')");await db.query("select private.schedule_activity_emails('2026-12-02 14:00:00+00')");
   const jobs=(await db.query<{items:unknown[]}>("select items from activity_email_jobs where kind='overdue_digest'")).rows;expect(jobs).toHaveLength(1);expect(jobs[0].items).toHaveLength(2);
  });
  it('reschedules changed deadlines without reusing the old reminder and respects opted-out recipients',async()=>{
-  await as(adminA);const c=await card(techA,companyA);await db.query("update activities set due_date='2026-11-30' where id=$1",[c.id]);await root();await db.query("select private.schedule_activity_emails('2026-11-27 12:00:00+00')");
+  await as(adminA);const c=await card(techA,companyA);await db.query("update activities set start_date='2026-11-01',due_date='2026-11-30' where id=$1",[c.id]);await root();await db.query("select private.schedule_activity_emails('2026-11-27 12:00:00+00')");
   await as(adminA);await db.query("update activities set due_date='2026-12-01' where id=$1",[c.id]);await root();await db.query("select private.schedule_activity_emails('2026-11-30 12:00:00+00')");
   expect((await db.query("select * from activity_email_jobs where kind='due_soon'")).rows).toHaveLength(2);
   await db.query('update profiles set activity_emails_enabled=false where id=$1',[techA]);await as(adminA);await card(techA,companyA);await root();

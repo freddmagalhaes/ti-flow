@@ -42,7 +42,7 @@ Notificações serão discretas, sem conteúdo sensível na tela bloqueada por p
 
 | Etapa | Entrega | Estado inicial |
 | --- | --- | --- |
-| M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Em desenvolvimento |
+| M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Implementada; aguarda validação no aparelho |
 | M2 | Login real, cache por conta/empresa, contrato de sincronização idempotente, prazo offline validado e conflitos entre dispositivos | Planejada |
 | M3 | Presença autorizada compartilhada com a web, comentários/anexos reais e administração equivalente ao site | Planejada |
 | M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Planejada |

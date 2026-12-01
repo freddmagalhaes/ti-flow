@@ -33,9 +33,12 @@ O banco nativo se chama ti-flow-mobile-demo.db e usa SQLite. Arquivos selecionad
 npm run typecheck
 npm run export:android
 npx expo-doctor
+npm run lint
 ```
 
 Na raiz do repositório, `npm test` inclui testes do domínio móvel e do contrato SQLite, além da suíte web existente. A prévia opcional `npm run web` usa storage.web.ts, separado do SQLite nativo. Fotos/documentos persistentes são validados no dispositivo. A prévia web não deve ser publicada como substituta do site.
+
+A navegação usa Expo Router em src/app. O layout mantém a demonstração carregada entre as rotas de início, quadro, sincronização, configurações e edição de atividades.
 
 ## Documentação e próximas entregas
 

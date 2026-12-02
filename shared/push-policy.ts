@@ -1,0 +1,3 @@
+export interface PushTarget {accountId:string;companyId:string;cardId:string}
+export function pushTarget(value:unknown,accountId:string):PushTarget|null{if(!value||typeof value!=='object')return null;const p=value as Record<string,unknown>,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;if(p.accountId!==accountId||![p.accountId,p.companyId,p.cardId].every(v=>typeof v==='string'&&uuid.test(v)))return null;return p as unknown as PushTarget;}
+export const privatePushContent={title:'TI Flow',body:'Há uma atualização para você. Abra o app para consultar.',sound:null,priority:'normal',channelId:'flow-updates'} as const;

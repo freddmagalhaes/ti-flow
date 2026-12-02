@@ -1,6 +1,6 @@
 # TI Flow para Android e iOS
 
-Versão 0.2.0, entrega M2: login real, trabalho offline, sincronização e revisão de conflitos. A demonstração continua separada das contas reais. Expo SDK 58, React Native, Expo Router e SQLite.
+Versão 0.3.0, entregas M2/M3: login real, trabalho offline, sincronização e revisão de conflitos. A demonstração continua separada das contas reais. Expo SDK 58, React Native, Expo Router e SQLite.
 
 ## Executar
 
@@ -31,4 +31,10 @@ Executar npm run typecheck, npm run lint, npm run export:android e npx expo-doct
 - [Escopo e etapas](../docs/mobile/ESCOPO.md)
 - [Arquitetura](../docs/mobile/ARQUITETURA.md)
 
-Abertura M1 no Android confirmada; login/sincronização M2 precisam de validação no telefone. M3: administração completa e presença. M4: push/build próprio/iOS. M5: biometria e bloqueio.
+Abertura M1 no Android confirmada; login/sincronização M2 precisam de validação no telefone. Administração e presença estão implementadas. M4: push preparado, build próprio e piloto Android/iOS pendentes. M5: biometria e bloqueio.
+
+Em Mais → Abrir administração, consulte as áreas permitidas ao seu perfil. Só o administrador do sistema vê empresas, newsletter e contatos. Cobrança exige aceite explícito e abre faturas somente no domínio Asaas.
+
+Presença é consultada online a cada 15 segundos, expira em 60 segundos e não bloqueia o card. Histórico baixado permanece no aparelho. Mais também oferece envio de anexos somente por Wi-Fi.
+
+Para build Android: npx eas-cli@27.11.0 build --platform android --profile preview. O perfil preview gera APK instalável; production gera AAB, sem envio automático para loja. Conta/projeto Expo já vinculados. Consulte [Distribuição e Firebase](../docs/mobile/DISTRIBUICAO.md).

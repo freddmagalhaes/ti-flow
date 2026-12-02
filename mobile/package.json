@@ -1,6 +1,6 @@
 {
   "name": "ti-flow-mobile",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/metro-runtime": "58.0.17",
@@ -10,11 +10,14 @@
     "expo": "58.1.0",
     "expo-constants": "58.0.16",
     "expo-crypto": "58.0.9",
+    "expo-dev-client": "58.0.22",
     "expo-document-picker": "58.0.5",
     "expo-file-system": "58.0.15",
     "expo-font": "58.0.12",
+    "expo-image-manipulator": "58.0.16",
     "expo-image-picker": "58.0.10",
     "expo-linking": "58.0.17",
+    "expo-notifications": "58.1.10",
     "expo-router": "58.0.33",
     "expo-secure-store": "58.0.3",
     "expo-sqlite": "58.0.18",
@@ -46,7 +49,7 @@
   "private": true,
   "overrides": {
     "@expo/fingerprint": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     }
   }
 }

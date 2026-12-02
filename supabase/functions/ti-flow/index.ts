@@ -1,3 +1,4 @@
+import {processMobilePush} from './mobile-push.ts';
 import {notificationSettings,processActivityEmails} from './activity-emails.ts';
 import {saveProfileImage} from './profile-images.ts';
 import {billingOverview,setupBilling,subscribeCompany,syncPayments,cancelSubscription,billingWebhook,billingEnvironment} from './billing.ts';
@@ -95,8 +96,8 @@ Deno.serve(async request=>{
   if(origin)assert(origin===allowedOrigin,'Origem não autorizada.',403);
   const action=new URL(request.url).pathname.split('/ti-flow/')[1]??'';
   if(action==='health')return respond({smtp_ready:mailReady(),connected:true});
-  if(action==='worker/send-emails'){const supplied=request.headers.get('X-Worker-Secret'),expected=setting('EMAIL_WORKER_SECRET');assert(expected&&supplied&&await sha256(supplied)===await sha256(expected),'Não autorizado.',401);if(!mailReady())return respond({sent:0,pending_configuration:true});const transactional=await processEmails();return respond({...transactional,activities:await processActivityEmails(admin),newsletter:await processNewsletter(admin),contact:await processContactMessages(admin)});}
-  const raw=await request.text();assert(raw.length<(action==='billing/webhook'?100000:25000),'Solicitação muito grande.',413);const body=JSON.parse(raw||'{}');
+  if(action==='worker/send-emails'){const supplied=request.headers.get('X-Worker-Secret'),expected=setting('EMAIL_WORKER_SECRET');assert(expected&&supplied&&await sha256(supplied)===await sha256(expected),'Não autorizado.',401);const push=await processMobilePush(admin);if(!mailReady())return respond({sent:0,pending_configuration:true,push});const transactional=await processEmails();return respond({...transactional,push,activities:await processActivityEmails(admin),newsletter:await processNewsletter(admin),contact:await processContactMessages(admin)});}
+  const raw=await request.text();const bodyLimit=['account/update-profile','admin/update-profile'].includes(action)?430000:action==='billing/webhook'?100000:25000;assert(raw.length<bodyLimit,'Solicitação muito grande.',413);const body=JSON.parse(raw||'{}');
   if(action==='billing/webhook'){
    const supplied=request.headers.get('asaas-access-token'),expected=setting('ASAAS_WEBHOOK_TOKEN');assert(expected&&supplied&&await sha256(supplied)===await sha256(expected),'Não autorizado.',401);const receivedEnvironment=new URL(request.url).searchParams.get('environment');if(receivedEnvironment&&receivedEnvironment!==billingEnvironment())return respond({received:true,ignored_environment:true});return respond(await billingWebhook(admin,body));
   }

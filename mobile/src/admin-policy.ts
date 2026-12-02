@@ -1,0 +1,6 @@
+import type {Person} from './model';
+export type AdminSection='profile'|'company'|'team'|'companies'|'billing'|'contacts'|'newsletter'|'notifications'|'security';
+export function adminSections(role:Person['role']):{id:AdminSection;label:string}[]{return [{id:'profile',label:'Meu perfil'},{id:'company',label:'Dados da empresa'},...(['system_admin','admin'].includes(role??'')?[{id:'team' as const,label:'Equipe'},{id:'billing' as const,label:'Cobrança'}]:[]),...(role==='system_admin'?[{id:'companies' as const,label:'Empresas'},{id:'contacts' as const,label:'Contatos'},{id:'newsletter' as const,label:'Newsletter'}]:[]),{id:'notifications',label:'Notificações'},{id:'security',label:'Alterar senha'}];}
+export function canEditCompany(role:Person['role']){return ['system_admin','admin','manager'].includes(role??'');}
+export const companyRoles=[{id:'technician',label:'Técnico'},{id:'manager',label:'Gestor'},{id:'admin',label:'Administrador da empresa'}] as const;
+export function invoiceUrl(value:string){const u=new URL(value);if(u.protocol!=='https:'||!['asaas.com','asaas.com.br'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h)))throw new Error('Endereço de fatura inválido.');return u.toString();}

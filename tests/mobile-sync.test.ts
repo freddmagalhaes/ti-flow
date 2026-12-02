@@ -8,6 +8,12 @@ const now='2026-12-01T13:00:00Z';let counter=0;const id=()=>`sync-${++counter}`;
 const initial=():Workspace=>({...seedWorkspace(now),mode:'live',profile:{...people[0],role:'admin',active:true,companyId:'demo-company'},people,conflicts:[],cards:seedWorkspace(now).cards.map(card=>({...card,serverVersion:1}))});
 const snapshot=(state:Workspace,cards=state.cards):Snapshot=>({accountId:state.accountId,companyId:state.companyId,profile:state.profile!,people,companies:[],cards,validatedAt:now});
 describe('Mobile synchronization recovery',()=>{
+ it('defers Wi-Fi-only attachments and their successors without blocking other cards',async()=>{
+  const base=initial();let state=applyCommand(base,{kind:'attachment',id:'demo-1',attachment:{id:'photo',name:'a.jpg',uri:'file://a.jpg',mime:'image/jpeg',size:100,createdAt:now}},now,id);
+  state=applyCommand(state,{kind:'comment',id:'demo-1',text:'Após foto'},now,id);state=applyCommand(state,{kind:'comment',id:'demo-2',text:'Independente'},now,id);
+  const sent:string[]=[];const result=await synchronize(state,{snapshot:async()=>snapshot(base),send:async op=>{sent.push(op.cardId);return op.kind==='attachment'?{state:'deferred',reason:'Wi-Fi'}:{state:'accepted',card:base.cards[1]};}},async()=>{},()=>now);
+  expect(sent).toEqual(['demo-1','demo-2']);expect(result.outbox).toHaveLength(2);expect(result.conflicts??[]).toHaveLength(0);
+ });
  it('requires an authenticated offline lease, rejects clock rollback and expires at exactly 24 hours',()=>{
   const start=Date.parse(now),proof={accountId:'a',validatedAt:start,lastSeenAt:start+1000};
   expect(offlineLeaseAllowed(proof,'a',start+1000)).toBe(true);

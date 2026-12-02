@@ -1,6 +1,6 @@
 import type {Activity,Company,PendingOperation,Person,SyncConflict,Workspace} from './model';
 export interface Snapshot {accountId:string;companyId:string;profile:Person;people:Person[];companies:Company[];cards:Activity[];validatedAt:string}
-export type SyncResult={state:'accepted';card:Activity}|{state:'conflict'|'blocked';reason:string;card?:Activity|null};
+export type SyncResult={state:'deferred';reason:string}|{state:'accepted';card:Activity}|{state:'conflict'|'blocked';reason:string;card?:Activity|null};
 export interface SyncTransport {snapshot:(companyId:string)=>Promise<Snapshot>;send:(operation:PendingOperation)=>Promise<SyncResult>}
 export function mergeSnapshot(state:Workspace,snapshot:Snapshot):Workspace{
  if(snapshot.accountId!==state.accountId||snapshot.companyId!==state.companyId)throw new Error('Resposta de outra conta ou empresa. Nenhum registro foi alterado.');
@@ -21,6 +21,7 @@ export async function synchronize(initial:Workspace,transport:SyncTransport,save
   if(operation.accountId!==state.accountId||operation.companyId!==state.companyId)throw new Error('Fila de outra conta ou empresa.');
   if(blockedCards.has(operation.cardId)||(operation.predecessorId&&blockedOperations.has(operation.predecessorId))){blockedOperations.add(operation.id);continue;}
   const result=await transport.send(operation);
+  if(result.state==='deferred'){blockedOperations.add(operation.id);continue;}
   if(result.state==='accepted'){
    const outbox=state.outbox.filter(op=>op.id!==operation.id),later=outbox.some(op=>op.cardId===operation.cardId);
    state={...state,outbox,cards:state.cards.map(card=>{if(card.id!==operation.cardId)return card;let local=card;if(operation.payload.kind==='attachment'){const file=operation.payload.attachment;const remote=result.card.attachments.find(item=>item.id===operation.id);if(remote)local={...card,attachments:card.attachments.map(item=>item.id===file.id?{...remote,uri:file.uri}:item)};}return later?{...local,code:result.card.code,serverVersion:result.card.serverVersion}:preserveFiles(result.card,local);})};

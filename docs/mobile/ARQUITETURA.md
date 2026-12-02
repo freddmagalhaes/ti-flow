@@ -39,3 +39,13 @@ Download explícito usa URL assinada temporária; a URL não é persistida. Byte
 M3: administração equivalente ao site e presença autorizada web/app. Presence será informativa, sem lock e sem substituir a fila. M4: build próprio, push discreto, partida fria offline, atualização e iOS. M5: biometria e bloqueio.
 
 Testes usam domínio puro, SQLite via adaptador Node e PostgreSQL via PGlite. TypeScript, lint e exportação não substituem testar módulos nativos no telefone.
+
+## Administração, presença e push (0.3.0)
+
+AdminPanel reutiliza os endpoints autorizados da função ti-flow. Dados administrativos ficam em memória e exigem rede. Presença usa card_presence com instância aleatória e heartbeat de 15 s; tabela privada, TTL 60 s, identidade e nome derivados do servidor. Sem dependência de políticas de canais Realtime cacheadas. O aviso na web e no celular não substitui controle de versão.
+
+cardAudit consulta audit_events filtrados por empresa e card, em páginas de 100, e grava o conteúdo baixado no snapshot do mesmo escopo. A preferência wifiOnlyUploads devolve deferred para anexos; mantém a cadeia dependente sem criar conflito e permite sincronizar outros cards.
+
+Migração 20261202134136_mobile_presence_and_push.sql cria dispositivos privados e fila de push; opt-in exige sessão válida. Só service_role processa filas e recibos. Atribuições e avisos comerciais de prazo são revalidados contra conta/empresa, responsável, conclusão/exclusão e data. mobile-push.ts roda no worker existente, independentemente da configuração Resend. Tokens inválidos são desativados; recibos são consultados após 15 minutos. Não há garantia exactly-once do serviço Expo em falha de rede ambígua.
+
+EAS usa perfis development, preview (APK) e production (AAB). app.config.js lê GOOGLE_SERVICES_JSON somente como caminho de arquivo no build; a configuração pública expõe apenas o sinal de disponibilidade, nunca a credencial FCM. Projeto Expo: 8a150444-0d41-403e-b6c1-c83ea0ddd6f3. O Firebase ainda é dependência externa para ativar push Android.

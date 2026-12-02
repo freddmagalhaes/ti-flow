@@ -22,7 +22,8 @@ function requestFor(op:PendingOperation){
  if(op.payload.kind==='attachment'){const file=op.payload.attachment,extension=file.name.split('.').pop()!.toLowerCase(),filename=op.id+'.'+extension;request.file={filename,path:op.cardId+'/'+filename,id:op.id,name:file.name,size:file.size,mime:file.mime};}
  return request;
 }
-export function liveTransport(accountId:string):SyncTransport{return {snapshot:companyId=>fetchSnapshot(accountId,companyId),send:async op=>{
+export function liveTransport(accountId:string,allowAttachments=true):SyncTransport{return {snapshot:companyId=>fetchSnapshot(accountId,companyId),send:async op=>{
+ if(op.payload.kind==='attachment'&&!allowAttachments)return {state:'deferred',reason:'Anexo aguardando Wi-Fi.'};
  if(op.accountId!==accountId)throw new AccessDenied('Fila de outra conta.');await ensureSession(accountId);
  const request=requestFor(op);
  if(op.payload.kind==='attachment'){

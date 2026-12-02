@@ -2,7 +2,7 @@
   "expo": {
     "name": "TI Flow",
     "slug": "ti-flow-mobile",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#101722",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -35,8 +35,25 @@
       ],
       "expo-font",
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "flow-updates"
+        }
+      ]
     ],
-    "scheme": "tiflow"
+    "scheme": "tiflow",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8a150444-0d41-403e-b6c1-c83ea0ddd6f3"
+      }
+    },
+    "owner": "freddgmagalhaes1"
   }
 }

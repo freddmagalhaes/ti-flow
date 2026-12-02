@@ -44,8 +44,8 @@ Notificações serão discretas, sem conteúdo sensível na tela bloqueada por p
 | --- | --- | --- |
 | M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Implementada; abertura confirmada pelo usuário no Android |
 | M2 | Login real, cache por conta/empresa, contrato de sincronização idempotente, prazo offline validado e conflitos entre dispositivos | Implementada em 02/12/2026; validação autenticada no Android pendente |
-| M3 | Presença autorizada compartilhada com a web e administração equivalente ao site | Planejada |
-| M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Planejada |
+| M3 | Presença autorizada compartilhada com a web e administração equivalente ao site | Implementada em 02/12/2026; validação física pendente |
+| M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Integração e perfis preparados; APK Android em geração; Firebase/FCM e piloto físico pendentes |
 | M5 | Biometria e bloqueio por código, sem remover estes itens do produto | Planejada para depois |
 
 Comentários e anexos remotos foram antecipados para a M2. Downloads são explícitos; arquivos não baixados não ficam disponíveis offline. A sincronização atual busca o snapshot completo em páginas de 250 cards, incluindo exclusões, em vez de usar cursor incremental.
@@ -70,3 +70,13 @@ Cada etapa será versionada no mesmo repositório. A M1 é uma demonstração id
 - [SQLite no Expo](https://docs.expo.dev/versions/latest/sdk/sqlite/)
 - [Arquivos persistentes](https://docs.expo.dev/versions/latest/sdk/filesystem/)
 - [Limitações do Expo Go](https://docs.expo.dev/develop/development-builds/faq/)
+
+## Entrega 0.3.0 — 2 de dezembro de 2026
+
+Administração nativa online inclui perfil/foto/avatar, dados da empresa, cadastro/edição/ativação de usuários e reenvio do par de e-mails, cadastro/suspensão de empresas pelo administrador do sistema, cobrança Asaas, contatos, newsletter e preferências. Alterar senha encerra a sessão. O servidor conserva os limites de cada perfil e o e-mail/login pessoais protegidos.
+
+Presença usa batimentos autenticados a cada 15 segundos e expira após 60 segundos sem atualização; nomes e horários vêm do banco, sem confiança em payloads de presença dos clientes. Não é lock. A implementação por RPC substitui o transporte Realtime previsto, preservando isolamento por card/empresa e validando a sessão em cada chamada.
+
+O histórico do card é paginado e os eventos baixados ficam disponíveis offline. Envio de anexos pode aguardar Wi-Fi, sem paralisar cards independentes.
+
+Push é opt-in por conta/aparelho. Mensagens são genéricas, sem título, empresa, prazo ou texto do card, sem som e com acesso validado ao tocar. A fila possui retentativas e consulta de recibos Expo; aceitação não equivale à entrega, e falhas ambíguas de rede podem repetir uma notificação. Expo Go não valida push remoto no Android. Firebase/FCM v1 ainda não foram configurados pelo usuário. Biometria/bloqueio continuam adiados na M5.

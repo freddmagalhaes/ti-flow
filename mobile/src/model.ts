@@ -11,7 +11,8 @@ export interface Person {id:string;name:string;companyId?:string;role?:'system_a
 export interface Company {id:string;name:string;active:boolean}
 export interface PendingOperation {id:string;cardId:string;accountId:string;companyId:string;kind:Command['kind'];payload:Command;baseVersion:number|null;predecessorId:string|null;createdAt:string;before?:Activity|null;after?:Activity}
 export interface SyncConflict {id:string;operationId:string;cardId:string;reason:string;localCard:Activity;serverCard:Activity|null;createdAt:string;resolvedAt?:string;preservedOperations?:PendingOperation[];preservedCards?:Activity[]}
-export interface Workspace {schema:1;mode:'demo'|'live';accountId:string;companyId:string;lastValidatedAt:string;lastSavedAt:string;theme:'light'|'dark';cards:Activity[];outbox:PendingOperation[];profile?:Person;people?:Person[];companies?:Company[];conflicts?:SyncConflict[];lastSyncedAt?:string;accessBlocked?:string}
+export interface AuditEntry {id:string;actor_name:string;action:string;details?:string;created_at:string}
+export interface Workspace {schema:1;mode:'demo'|'live';accountId:string;companyId:string;lastValidatedAt:string;lastSavedAt:string;theme:'light'|'dark';cards:Activity[];outbox:PendingOperation[];profile?:Person;people?:Person[];companies?:Company[];conflicts?:SyncConflict[];lastSyncedAt?:string;accessBlocked?:string;wifiOnlyUploads?:boolean;audit?:Record<string,AuditEntry[]>}
 export const people:Person[]=[{id:'demo-alex',name:'Alex Oliveira'},{id:'demo-marina',name:'Marina Costa'},{id:'demo-rafael',name:'Rafael Lima'}];
 export const DAY=24*60*60*1000;
 export function offlineAllowed(lastValidatedAt:string,now=Date.now()){const elapsed=now-Date.parse(lastValidatedAt);return Number.isFinite(elapsed)&&elapsed>=0&&elapsed<DAY;}

@@ -4,7 +4,7 @@ Estado em 2 de dezembro de 2026: M1 abriu no Android do usuário. M2 implementad
 
 ## Verificações concluídas
 
-- 160 testes aprovados: domínio móvel, SQLite via Node, recuperação de rede/disco, identidade, prazo offline, fila e conflitos; contratos PostgreSQL incluem deduplicação, campos concorrentes, subtarefas, anexos, permissões e sessão revogada.
+- 176 testes aprovados: domínio móvel, SQLite via Node, recuperação de rede/disco, identidade, prazo offline, fila e conflitos; contratos PostgreSQL incluem deduplicação, campos concorrentes, subtarefas, anexos, permissões e sessão revogada.
 - TypeScript e lint aprovados; bundles Android e prévia web exportados. Expo Doctor: 20/20 verificações aprovadas.
 - Site compilado, com 10 páginas públicas e shell privado verificados.
 - Dependências auditadas sem vulnerabilidades; versões fixas e lockfile próprio.
@@ -29,3 +29,11 @@ Registrar SQLite e SecureStore nativos, câmera/galeria, bytes dos anexos, tecla
 ## Pendências do escopo total
 
 M3: presença compartilhada e administração completa. M4: build próprio, push, partida fria offline, atualização e piloto Android/iOS. M5: biometria e bloqueio. Retenção/limite de armazenamento e proteção adicional de dados locais precisam ser definidos antes do piloto de produção.
+
+## Entrega 0.3.0
+
+- Migração de presença/push aplicada ao Supabase; função ti-flow v20 publicada.
+- Testes incluem nomes de presença do servidor, expiração, sessão revogada, isolamento entre empresas, propriedade de dispositivos, cancelamento após reatribuição, recibos de entrega, conteúdo privado, links de fatura e fila de anexos aguardando Wi-Fi.
+- Expo autenticado pela autorização oficial no navegador; projeto TI Flow Mobile criado na conta freddgmagalhaes1.
+- Verificação visual nova indisponível: o runtime do navegador falhou ao inicializar. Não foi usado acesso interno a sessões como alternativa. A interface administrativa precisa da validação no Android.
+- Firebase não existe ainda. Não declarar entrega de push real até configurar FCM, gerar novo build e testar em aparelho. APK/AAB e piloto iOS não são certificados por exportação Metro.

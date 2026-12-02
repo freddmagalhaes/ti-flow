@@ -37,3 +37,9 @@ M3: presença compartilhada e administração completa. M4: build próprio, push
 - Expo autenticado pela autorização oficial no navegador; projeto TI Flow Mobile criado na conta freddgmagalhaes1.
 - Verificação visual nova indisponível: o runtime do navegador falhou ao inicializar. Não foi usado acesso interno a sessões como alternativa. A interface administrativa precisa da validação no Android.
 - Firebase não existe ainda. Não declarar entrega de push real até configurar FCM, gerar novo build e testar em aparelho. APK/AAB e piloto iOS não são certificados por exportação Metro.
+
+## APK Android gerado
+
+Build e0790c41-8011-47d9-a45a-e97213c30af6 finalizado com sucesso em 02/12/2026. Código de origem f4f9b49c4eb9e00712c4191a8d6225104ab3ec18; versão 0.3.0. [Baixar APK](https://expo.dev/artifacts/eas/zA-dmbRHG86BV8ttCQhLzVJOI3vUukNXe8luh1XATAU.apk) · [Detalhes do build](https://expo.dev/accounts/freddgmagalhaes1/projects/ti-flow-mobile/builds/e0790c41-8011-47d9-a45a-e97213c30af6).
+
+O resultado certifica a compilação nativa. Instalação, login e roteiro físico no Android ainda dependem da validação no aparelho. Não houve publicação em lojas nem build iOS. Push continua desabilitado até configurar Firebase/FCM e gerar novo build.

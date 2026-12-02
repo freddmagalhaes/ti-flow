@@ -45,7 +45,7 @@ Notificações serão discretas, sem conteúdo sensível na tela bloqueada por p
 | M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Implementada; abertura confirmada pelo usuário no Android |
 | M2 | Login real, cache por conta/empresa, contrato de sincronização idempotente, prazo offline validado e conflitos entre dispositivos | Implementada em 02/12/2026; validação autenticada no Android pendente |
 | M3 | Presença autorizada compartilhada com a web e administração equivalente ao site | Implementada em 02/12/2026; validação física pendente |
-| M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Integração e perfis preparados; APK Android em geração; Firebase/FCM e piloto físico pendentes |
+| M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Integração e perfis preparados; APK Android gerado; Firebase/FCM e piloto físico pendentes |
 | M5 | Biometria e bloqueio por código, sem remover estes itens do produto | Planejada para depois |
 
 Comentários e anexos remotos foram antecipados para a M2. Downloads são explícitos; arquivos não baixados não ficam disponíveis offline. A sincronização atual busca o snapshot completo em páginas de 250 cards, incluindo exclusões, em vez de usar cursor incremental.

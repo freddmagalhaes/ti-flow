@@ -38,3 +38,7 @@ Em Mais → Abrir administração, consulte as áreas permitidas ao seu perfil. 
 Presença é consultada online a cada 15 segundos, expira em 60 segundos e não bloqueia o card. Histórico baixado permanece no aparelho. Mais também oferece envio de anexos somente por Wi-Fi.
 
 Para build Android: npx eas-cli@27.11.0 build --platform android --profile preview. O perfil preview gera APK instalável; production gera AAB, sem envio automático para loja. Conta/projeto Expo já vinculados. Consulte [Distribuição e Firebase](../docs/mobile/DISTRIBUICAO.md).
+
+## Instalar no Android
+
+[Baixar o APK 0.3.0](https://expo.dev/artifacts/eas/zA-dmbRHG86BV8ttCQhLzVJOI3vUukNXe8luh1XATAU.apk). Build finalizado no Expo a partir de f4f9b49. Não precisa do Expo Go para esta instalação. Push depende da ativação Firebase descrita na documentação; piloto físico e iOS continuam pendentes.

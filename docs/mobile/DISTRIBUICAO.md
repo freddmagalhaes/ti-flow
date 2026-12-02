@@ -5,6 +5,8 @@ Identificador Android/iOS: br.tec.automacoes.flow. Versão 0.3.0.
 
 ## APK Android
 
+[Instalar a versão 0.3.0](https://expo.dev/artifacts/eas/zA-dmbRHG86BV8ttCQhLzVJOI3vUukNXe8luh1XATAU.apk) · [Build finalizado no Expo](https://expo.dev/accounts/freddgmagalhaes1/projects/ti-flow-mobile/builds/e0790c41-8011-47d9-a45a-e97213c30af6). Abrir o link no Android, baixar e instalar o APK; usar as credenciais normais do Flow. Esta versão funciona sem depender do Expo Go ou do servidor Metro. A partida fria offline ainda precisa ser validada no aparelho.
+
 Na pasta mobile, executar npx eas-cli@27.11.0 build --platform android --profile preview. O perfil gera APK para instalação de testes. O build contém o bundle; validar partida fria sem servidor Metro, modo avião, SQLite/SecureStore, fotos/documentos, sincronização, troca de conta e conflitos. Não limpar os dados do app antes de confirmar o envio da fila.
 
 Para a loja, usar o perfil production (AAB), após validar o piloto e configurar a conta de distribuição. Nenhum envio para Google Play ou App Store é automático. iOS requer conta Apple, provisionamento e piloto próprio. Biometria/bloqueio permanecem no escopo futuro.

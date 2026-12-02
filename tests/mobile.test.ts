@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {DatabaseSync} from 'node:sqlite';
 import {applyCommand,DAY,offlineAllowed,seedWorkspace,stages} from '../mobile/src/model';
 import type {CardDraft} from '../mobile/src/model';
-import {initializeDatabase,readWorkspace,writeWorkspace} from '../mobile/src/sqlite-store';
+import {cachedWorkspace,initializeDatabase,readWorkspace,writeWorkspace} from '../mobile/src/sqlite-store';
 import type {SqlDatabase,SqlExecutor} from '../mobile/src/sqlite-store';
 import {normalizeSubtasks} from '../src/subtasks';
 const now='2026-11-30T13:00:00Z';let counter=0;const id=()=>`test-${++counter}`;
@@ -19,6 +19,14 @@ describe('Mobile offline domain',()=>{
  it('soft-deletes open cards while retaining operations and the original record',()=>{const state=applyCommand(seedWorkspace(now),{kind:'delete',id:'demo-1'},now,id);expect(state.cards[0].deletedAt).toBe(now);expect(state.outbox[0].kind).toBe('delete');expect(()=>applyCommand(state,{kind:'complete',id:'demo-1'},now,id)).toThrow(/indisponível/);});
 });
 describe('Mobile SQLite storage contract',()=>{
+ it('keeps real accounts and companies isolated while preserving demo and pending work',async()=>{const {native,adapter}=sqlite();try{
+  await initializeDatabase(adapter);const demo=seedWorkspace(now);await writeWorkspace(adapter,demo);
+  const live={...demo,mode:'live' as const,accountId:'account-a',profile:{id:'account-a',name:'Conta A'}};
+  await writeWorkspace(adapter,live);const other={...live,accountId:'account-b',profile:{id:'account-b',name:'Conta B'},cards:[]};await writeWorkspace(adapter,other);
+  const company={...live,companyId:'company-b',cards:[]};await writeWorkspace(adapter,company);
+  expect(await cachedWorkspace(adapter,live)).toEqual(live);expect(await cachedWorkspace(adapter,other)).toEqual(other);expect(await cachedWorkspace(adapter,company)).toEqual(company);expect(await readWorkspace(adapter)).toEqual(demo);
+  expect(await cachedWorkspace(adapter,{...live,accountId:'missing'})).toBeNull();await expect(writeWorkspace(adapter,{...live,profile:other.profile})).rejects.toThrow(/outra conta/);
+ }finally{native.close();}});
  it('round trips cards and queue through a real SQLite transaction',async()=>{const {native,adapter}=sqlite();try{await initializeDatabase(adapter);const state=applyCommand(seedWorkspace(now),{kind:'create',draft},now,id);await writeWorkspace(adapter,state);expect(await readWorkspace(adapter)).toEqual(state);await initializeDatabase(adapter);expect(await readWorkspace(adapter)).toEqual(state);}finally{native.close();}});
  it('preserves previous cards and queue when a write fails',async()=>{const {native,adapter}=sqlite();try{await initializeDatabase(adapter);const state=seedWorkspace(now);await writeWorkspace(adapter,state);native.exec("CREATE TRIGGER reject_write BEFORE UPDATE ON workspace BEGIN SELECT RAISE(ABORT,'disk failure'); END;");await expect(writeWorkspace(adapter,applyCommand(state,{kind:'create',draft},now,id))).rejects.toThrow();expect(await readWorkspace(adapter)).toEqual(state);}finally{native.close();}});
  it('does not reset an unsupported newer schema or another account snapshot',async()=>{const {native,adapter}=sqlite();try{native.exec('PRAGMA user_version=2');await expect(initializeDatabase(adapter)).rejects.toThrow(/preservados/);expect(native.prepare('PRAGMA user_version').get()).toEqual({user_version:2});native.exec('PRAGMA user_version=0');await initializeDatabase(adapter);const state=seedWorkspace(now);await writeWorkspace(adapter,state);await expect(writeWorkspace(adapter,{...state,companyId:'other'})).rejects.toThrow(/migração/);expect(await readWorkspace(adapter)).toEqual(state);}finally{native.close();}});

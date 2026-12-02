@@ -20,7 +20,7 @@ Cada alteração deve ser persistida no dispositivo antes de a interface indicar
 
 ## Sincronização e conflitos
 
-Uma fila durável registra IDs únicos, conta, empresa, card, versão base, dependência da operação anterior e ordem das ações. O servidor deduplica retentativas por ID e devolve resultados persistidos. IDs locais de novos cards são mapeados aos registros definitivos; o número oficial é atribuído pelo servidor. Atualizações incrementais precisam incluir exclusões e conclusões para não ressuscitar registros antigos.
+Uma fila durável registra IDs únicos, conta, empresa, card, versão base, dependência da operação anterior e ordem das ações. O servidor deduplica retentativas por ID e devolve resultados persistidos. O UUID criado no aparelho é preservado no servidor; o número oficial é atribuído pelo servidor. Atualizações incrementais precisam incluir exclusões e conclusões para não ressuscitar registros antigos.
 
 Conflitos em flows e cards serão informados aos usuários afetados. Alterações compatíveis em campos diferentes poderão ser combinadas; disputas no mesmo campo, conclusão concorrente ou dependências incompatíveis exigirão revisão. O servidor não será sobrescrito silenciosamente. A versão local deve continuar recuperável quando um card tiver sido concluído ou excluído por outra pessoa.
 
@@ -42,11 +42,13 @@ Notificações serão discretas, sem conteúdo sensível na tela bloqueada por p
 
 | Etapa | Entrega | Estado inicial |
 | --- | --- | --- |
-| M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Implementada; aguarda validação no aparelho |
-| M2 | Login real, cache por conta/empresa, contrato de sincronização idempotente, prazo offline validado e conflitos entre dispositivos | Planejada |
-| M3 | Presença autorizada compartilhada com a web, comentários/anexos reais e administração equivalente ao site | Planejada |
+| M1 | Aplicativo Expo navegável com demonstração local, quatro etapas, CRUD de cards, subtarefas e fila local em SQLite | Implementada; abertura confirmada pelo usuário no Android |
+| M2 | Login real, cache por conta/empresa, contrato de sincronização idempotente, prazo offline validado e conflitos entre dispositivos | Implementada em 02/12/2026; validação autenticada no Android pendente |
+| M3 | Presença autorizada compartilhada com a web e administração equivalente ao site | Planejada |
 | M4 | Build próprio, push discreto, testes de abertura offline, atualização de banco, piloto Android/iOS e distribuição | Planejada |
 | M5 | Biometria e bloqueio por código, sem remover estes itens do produto | Planejada para depois |
+
+Comentários e anexos remotos foram antecipados para a M2. Downloads são explícitos; arquivos não baixados não ficam disponíveis offline. A sincronização atual busca o snapshot completo em páginas de 250 cards, incluindo exclusões, em vez de usar cursor incremental.
 
 Cada etapa será versionada no mesmo repositório. A M1 é uma demonstração identificada: não autentica usuários reais, não envia operações ao Supabase e não confirma sincronização fictícia. A paridade administrativa completa faz parte das etapas seguintes, não está concluída por exibir uma tela de menu.
 

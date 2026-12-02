@@ -1,35 +1,41 @@
 # Arquitetura do TI Flow móvel
 
-## Organização do repositório
+## Organização e armazenamento
 
-O site continua na raiz e usa seu package.json e lockfile atuais. O aplicativo fica em mobile/, com package.json e package-lock.json próprios. O build da Vercel continua compilando apenas o site. Não há novo projeto Supabase nem cópia de dados de produção para demonstração.
+O site permanece na raiz. O aplicativo fica em mobile/, com package.json e lockfile próprios. A Vercel compila somente o site. O aplicativo usa o mesmo backend Supabase; a demonstração nunca envia registros para ele.
 
-## Estado da primeira entrega
+A versão 0.2.0 mantém o SQLite ti-flow-mobile-demo.db para preservar a M1. Cada linha de workspace contém snapshot, fila e conflitos numa transação, sob a chave modo:conta:empresa. A UI adota o estado após a gravação. O nome histórico do banco não indica que ele contém apenas demonstração. Schemas desconhecidos falham preservando os dados; não existe reinicialização automática. A normalização futura deverá preservar a fila.
 
-A M1 usa dados fictícios e um módulo de domínio puro em mobile/src/model.ts. Datas, estados, prioridade, imutabilidade de concluídos, continuação vinculada e dependência entre subtarefas seguem o contrato funcional da web. Testes comparam estados e verificam os casos de falha. A integração futura deverá concentrar contratos compartilháveis sem importar componentes DOM para React Native.
+A prévia usa storage.web.ts e continua em demonstração. Login real é nativo. Nenhuma política CORS do site foi relaxada.
 
-O armazenamento nativo mobile/src/storage.ts usa expo-sqlite. O banco ti-flow-mobile-demo.db mantém, por escopo de conta/empresa, um snapshot versionado de cards e da fila de operações. Uma única transação persiste ambos; a UI só adota o novo estado após a escrita bem-sucedida. A cópia serializada evita uma migração prematura de produção; a M2 migrará para tabelas de entidades, outbox, conflitos, tombstones e cursores conforme o contrato de sincronização. Migrações devem preservar filas antigas e falhar sem reinicializar o banco silenciosamente.
+## Autenticação e acesso offline
 
-A prévia no navegador resolve storage.web.ts, com armazenamento local separado da versão nativa. Ela serve para conferir layout e interação; não comprova SQLite no Android. Não se deve usar o armazenamento web como evidência de teste nativo.
+auth.ts reutiliza auth/login e auth/password da função ti-flow. A troca de senha no primeiro acesso é mantida. Somente o refresh token e os marcos de identidade/validação ficam no SecureStore; o access token permanece em memória e senhas não são persistidas. O app recebe somente chave publicável.
 
-## Contrato de operações planejado
+O prazo offline é de 24 horas após validação autenticada. Detectar rede não renova o prazo. O último horário observado no SecureStore permite recusar regressão de relógio. Expiração oculta cards e preserva a fila. Revogação detectada online bloqueia o cache até novo login válido; offline só será conhecida ao reconectar.
 
-Uma operação terá operation_id estável, account_id, company_id, activity_id local/definitivo, tipo, payload permitido, base_version, depends_on e created_at. O servidor devolverá accepted, conflict, rejected ou retryable com a versão resultante e o mapeamento de IDs. Timestamp do celular não define precedência. A confirmação deve ser persistida no servidor antes da resposta para permitir retentativas idempotentes.
+Logout remove a credencial local e tenta encerrar somente a sessão atual, sem encerrar sessões do site. Troca de conta/empresa avisa sobre pendências e mantém escopos separados. Primeiro acesso e seleção de empresa pelo administrador do sistema exigem conexão.
 
-As verificações existentes no banco continuam autoritativas. A futura API de sincronização não poderá aceitar número do card, vínculos imutáveis, empresa ou autor arbitrários. Operações de subtarefas dependentes serão processadas sequencialmente. Cards concluídos ou excluídos devem produzir revisão, não atualização forçada. Comentários e anexos precisam de IDs de operação próprios para evitar repetição.
+## Sincronização durável
 
-Realtime Presence será usado para presença, não como fonte de verdade nem mecanismo de sincronização durável. As mensagens transportarão apenas os dados mínimos e exigirão autorização de acesso ao card.
+sync.ts é o motor puro; transport.ts adapta ao Supabase. Cada operação guarda UUID estável, conta, empresa, card, versão base, payload, antes/depois e predecessor. O UUID local é definitivo; o servidor gera o número oficial.
 
-## Autenticação e acesso offline planejados
+A migração 20261201143056_mobile_offline_sync.sql cria mobile_snapshot e mobile_sync_operation, wrappers SECURITY INVOKER de funções privadas com search_path fixo e autorização explícita. Só authenticated pode executar. Sessão efetiva, perfil ativo, senha, empresa e atribuição são revalidados. A tabela privada de recibos tem RLS e nenhum acesso direto para clientes.
 
-A M2 usará a identidade do backend existente, incluindo troca obrigatória de senha e validação da sessão. Dados reais não podem ser habilitados por alterar o modo demo no armazenamento. A validação online estabelece o prazo de 24 horas; mudanças regressivas do relógio exigem revalidação. Contas desativadas e empresas suspensas não podem enviar operações. Tokens não ficam no banco de cards e nenhuma chave administrativa é enviada ao aparelho.
+Mutação e recibo são gravados na mesma transação. Mesmo ID e corpo retorna o recibo; reutilizar ID com outro corpo é recusado. Um lock serializa retentativas. A fila só remove a operação após persistir a confirmação. Falha de rede/disco mantém retentativa possível. Predecessores confirmados determinam versão para operações sequenciais, inclusive subtarefas e reabertura.
 
-## Arquivos
+O snapshot completo é paginado em 250 UUIDs e inclui concluídos/excluídos. Cards pendentes locais são preservados até confirmação ou revisão. Não existe cursor incremental nesta entrega. Sincroniza ao abrir, retomar, reconectar e pelo botão; envio com app fechado não é garantido.
 
-Arquivos selecionados são copiados do cache do seletor para documents/ do app antes da confirmação local. O snapshot guarda URI, nome, tipo e tamanho; os bytes ficam no sistema de arquivos. O envio remoto e a limpeza posterior aguardam M2/M3. Uma falha ao salvar o card deve remover somente a cópia recém-criada, preservando as demais.
+Campos independentes podem ser combinados. Disputa no mesmo campo, conclusão/exclusão concorrente e sequência incompatível geram conflito sem sobrescrita. Comentários/anexos usam IDs de operação. Adotar servidor arquiva versão local e cadeia dependente para consulta, inclusive continuações; não há atualização forçada. Conteúdo pertinente pode ser reaplicado manualmente após revisão.
 
-## Validação e publicação
+## Fotos e documentos
 
-TypeScript valida o app; o Metro exporta o bundle Android para detectar módulos incompatíveis; testes de domínio rodam no conjunto existente da raiz. Expo Doctor verifica o conjunto de dependências. A validação física de SQLite, câmera, seletor de documentos e retomada fica registrada separadamente e depende do aparelho Android com Expo Go.
+Arquivos são copiados para documents/ti-flow/modo/conta/empresa antes da confirmação local. O snapshot guarda URI e metadados; bytes ficam no sistema de arquivos. Upload usa ArrayBuffer no bucket privado attachments, caminho cardUUID/operationUUID.ext, sem upsert. O RPC só associa arquivo já enviado e valida origem, extensão, nome e tamanho informado. O bucket mantém os próprios limites e permissões.
 
-Push remoto, associação de links, criptografia SQLCipher e execução em segundo plano exigem avaliação em build próprio; não fazem parte da certificação da M1 no Expo Go. A disponibilidade iOS continua no escopo, com teste físico na M4.
+Download explícito usa URL assinada temporária; a URL não é persistida. Bytes baixados ficam disponíveis offline. Não há descarte automático de arquivo pendente. Limite global, retenção, limpeza de cache e proteção adicional do banco local precisam ser definidos antes do piloto de produção.
+
+## Próximas etapas
+
+M3: administração equivalente ao site e presença autorizada web/app. Presence será informativa, sem lock e sem substituir a fila. M4: build próprio, push discreto, partida fria offline, atualização e iOS. M5: biometria e bloqueio.
+
+Testes usam domínio puro, SQLite via adaptador Node e PostgreSQL via PGlite. TypeScript, lint e exportação não substituem testar módulos nativos no telefone.

@@ -1,0 +1,1 @@
+export function offlineLeaseAllowed(session:{accountId:string;validatedAt:number;lastSeenAt:number}|null,accountId:string,now:number){return !!session&&session.accountId===accountId&&Number.isFinite(session.validatedAt)&&Number.isFinite(session.lastSeenAt)&&now>=session.lastSeenAt&&now>=session.validatedAt&&now-session.validatedAt<24*60*60*1000;}

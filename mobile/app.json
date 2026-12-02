@@ -2,7 +2,7 @@
   "expo": {
     "name": "TI Flow",
     "slug": "ti-flow-mobile",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -34,7 +34,8 @@
         }
       ],
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-secure-store"
     ],
     "scheme": "tiflow"
   }

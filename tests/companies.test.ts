@@ -51,9 +51,51 @@ beforeAll(async()=>{
  await db.exec(await readFile(new URL('../supabase/migrations/20261126154607_fix_resend_identity_lookup.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261126155504_profile_avatars.sql',import.meta.url),'utf8'));
  await db.exec(await readFile(new URL('../supabase/migrations/20261127130939_scheduled_dependent_subtasks.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/migrations/20261201143056_mobile_offline_sync.sql',import.meta.url),'utf8'));
 },30000);
 beforeEach(async()=>{await root();await db.exec('begin');});
 afterEach(async()=>{await db.exec('rollback;reset role');});
+
+describe('Mobile synchronization API',()=>{
+ const currentDay=()=>new Date().toISOString().slice(0,10);
+ const draft=(owner=techA)=>({title:'Card offline',description:'Contexto',status:'pending',priority:'medium',assigneeId:owner,startDate:currentDay(),dueDate:currentDay()});
+ const createOp=(n:number,owner=techA,company=companyA)=>({id:id(n),companyId:company,cardId:id(n+10000),kind:'create',baseVersion:null,predecessorId:null,payload:{kind:'create',draft:draft(owner)},before:null,after:{checklist:[]}});
+ const sync=async(op:object)=>(await db.query<{result:{state:string;reason?:string;card:{id:string;version:number;title:string;description:string;status:string;checklist:unknown[];root_id:string;parent_id:string}}}>('select mobile_sync_operation($1) as result',[JSON.stringify(op)])).rows[0].result;
+ async function base(cardId:string){const r=(await db.query<Record<string,unknown>>('select * from activities where id=$1',[cardId])).rows[0];return {row:r,before:{title:r.title,description:r.description,status:r.status,priority:r.priority,assigneeId:r.assignee_id,startDate:r.start_date,dueDate:r.due_date,checklist:r.checklist}};}
+ it('deduplicates accepted creates and rejects operation IDs reused with another body',async()=>{
+  await as(techA);const op=createOp(1001),first=await sync(op),second=await sync(op);expect(first.state).toBe('accepted');expect(second).toEqual(first);expect((await db.query('select * from activities where id=$1',[op.cardId])).rows).toHaveLength(1);await rejected('select mobile_sync_operation($1)',[JSON.stringify({...op,payload:{...op.payload,draft:{...op.payload.draft,title:'Outro conteúdo'}}})],/identificador/);
+ });
+ it('isolates snapshots and denies unauthorized assignments and cross-company writes',async()=>{
+  await as(techA);const snap=(await db.query<{result:{company_id:string;profiles:{company_id:string}[];companies:{id:string}[]}}>('select mobile_snapshot() as result')).rows[0].result;expect(snap.company_id).toBe(companyA);expect(snap.profiles.every(p=>p.company_id===companyA)).toBe(true);expect(snap.companies.map(c=>c.id)).toEqual([companyA]);await rejected('select mobile_snapshot($1)',[companyB],/Empresa/);await rejected('select mobile_sync_operation($1)',[JSON.stringify(createOp(1002,techB,companyB))],/Empresa/);expect((await sync(createOp(1003,adminA))).state).toBe('conflict');await as(system);expect((await db.query<{r:{company_id:string}}>('select mobile_snapshot($1) as r',[companyB])).rows[0].r.company_id).toBe(companyB);
+ });
+ it('merges independent fields and reports competing changes without overwriting them',async()=>{
+  await as(adminA);const c=await card(techA,companyA),old=await base(c.id);await db.query("update activities set title='Título web' where id=$1",[c.id]);const patch={id:id(1004),companyId:companyA,cardId:c.id,kind:'update',baseVersion:old.row.version,before:old.before,payload:{kind:'update',id:c.id,draft:{...old.before,description:'Descrição celular'}}};const result=await sync(patch);expect(result.state).toBe('accepted');expect(result.card.title).toBe('Título web');expect(result.card.description).toBe('Descrição celular');const conflict=await sync({...patch,id:id(1005),payload:{...patch.payload,draft:{...old.before,title:'Título celular'}}});expect(conflict.state).toBe('conflict');expect((await base(c.id)).row.title).toBe('Título web');
+ });
+ it('processes chained subtasks in order and blocks unconfirmed predecessors',async()=>{
+  await as(adminA);const created=await sync(createOp(1006));const c=created.card,old=await base(c.id),items=[{id:'a',text:'A',done:false,block_next:true},{id:'b',text:'B',done:false}];const first={id:id(1007),companyId:companyA,cardId:c.id,kind:'checklist',baseVersion:c.version,predecessorId:id(1006),before:old.before,payload:{kind:'checklist',id:c.id,items}};expect((await sync(first)).state).toBe('accepted');const second={...first,id:id(1008),predecessorId:id(1007),payload:{...first.payload,items:[{...items[0],done:true},items[1]]}};expect((await sync(second)).state).toBe('accepted');const third={...first,id:id(1009),predecessorId:id(1008),payload:{...first.payload,items:[{...items[0],done:true},{...items[1],started:true}]}};expect((await sync(third)).state).toBe('accepted');expect((await sync({...third,id:id(1010),predecessorId:id(1999)})).state).toBe('blocked');
+ });
+ it('keeps completion immutable and reopens once with a new ID and permanent source link',async()=>{
+  await as(adminA);const c=await card(techA,companyA);const complete=await sync({id:id(1011),companyId:companyA,cardId:c.id,kind:'complete',baseVersion:c.version,payload:{kind:'complete',id:c.id}});expect(complete.card.status).toBe('completed');expect((await sync({id:id(1012),companyId:companyA,cardId:c.id,kind:'delete',baseVersion:complete.card.version,payload:{kind:'delete',id:c.id}})).state).toBe('conflict');const reopen={id:id(1013),companyId:companyA,cardId:id(11013),kind:'reopen',baseVersion:complete.card.version,predecessorId:id(1011),payload:{kind:'reopen',id:c.id,reason:'Nova entrega'},after:{checklist:[]}};const copy=await sync(reopen);expect(copy.card.id).toBe(reopen.cardId);expect(copy.card.parent_id).toBe(c.id);expect(copy.card.root_id).toBe(c.id);expect(await sync(reopen)).toEqual(copy);expect((await sync({...reopen,id:id(1014),cardId:id(11014)})).state).toBe('conflict');
+ });
+ it('deduplicates comments even after another web change',async()=>{
+  await as(adminA);const c=await card(techA,companyA),op={id:id(1015),companyId:companyA,cardId:c.id,kind:'comment',baseVersion:c.version,payload:{kind:'comment',id:c.id,text:'Comentário offline'}};await sync(op);await db.query("update activities set title='Mudou na web' where id=$1",[c.id]);expect((await sync(op)).state).toBe('accepted');expect((await db.query<{comments:unknown[]}>('select comments from activities where id=$1',[c.id])).rows[0].comments).toHaveLength(1);
+ });
+ it('attaches only uploaded files for the same card and deduplicates attachment retries',async()=>{
+  await as(adminA);const c=await card(techA,companyA),fileId=id(1020),path=c.id+'/'+fileId+'.pdf';
+  const op={id:fileId,companyId:companyA,cardId:c.id,kind:'attachment',baseVersion:c.version,payload:{kind:'attachment',id:c.id},file:{id:fileId,filename:fileId+'.pdf',path,name:'Manual.pdf',mime:'application/pdf',size:100}};
+  await rejected('select mobile_sync_operation($1)',[JSON.stringify(op)],/arquivo/);
+  await db.query("insert into storage.objects(bucket_id,name) values('attachments',$1)",[path]);expect((await sync(op)).state).toBe('accepted');expect(await sync(op)).toEqual(await sync(op));
+  expect((await db.query<{attachments:unknown[]}>('select attachments from activities where id=$1',[c.id])).rows[0].attachments).toHaveLength(1);
+  await rejected('select mobile_sync_operation($1)',[JSON.stringify({...op,id:id(1021),file:{...op.file,path:id(999)+'/other.pdf'}})],/arquivo/);
+  await rejected('select mobile_sync_operation($1)',[JSON.stringify({...op,id:id(1022),file:{}})],/arquivo/);
+ });
+ it('refuses revoked sessions and inactive users even when replaying a receipt',async()=>{
+  await as(techA);const op=createOp(1016);await sync(op);await root();await db.query('delete from auth.sessions where user_id=$1',[techA]);await as(techA);await rejected('select mobile_sync_operation($1)',[JSON.stringify(op)],/acesso/);await as(pendingA);await rejected('select mobile_snapshot()',[],/acesso/);
+ });
+ it('does not grant direct access to the private receipt ledger or anonymous RPCs',async()=>{
+  await root();await db.exec('set role anon');await rejected('select mobile_snapshot()',[],/permission/);await rejected('select mobile_sync_operation($1)',[JSON.stringify(createOp(1017))],/permission/);await as(adminA);await rejected('select * from private.mobile_operation_receipts',[],/permission/);
+ });
+});
 afterAll(async()=>{await db?.close();});
 
 describe('Scheduled dependent subtasks in the database',()=>{

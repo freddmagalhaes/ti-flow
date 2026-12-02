@@ -1,31 +1,31 @@
-# Validação da primeira versão móvel
+# Validação móvel
 
-Estado em 1 de dezembro de 2026: M1 implementada como demonstração local, com validação física Android pendente. A versão não autentica contas reais, não envia alterações ao Supabase e não equivale ao aplicativo de produção finalizado.
+Estado em 2 de dezembro de 2026: M1 abriu no Android do usuário. M2 implementada na versão 0.2.0, com migração aplicada ao Supabase. Login e sincronização de ponta a ponta no telefone ainda precisam de validação autenticada. O aplicativo de produção completo não está concluído.
 
 ## Verificações concluídas
 
-- Suíte da raiz: 142 testes aprovados, incluindo 11 testes novos de domínio móvel e contrato de armazenamento com SQLite real no ambiente de desenvolvimento.
-- TypeScript do aplicativo aprovado.
-- Lint do aplicativo aprovado.
-- Expo Doctor: 20 de 20 verificações aprovadas.
-- Auditoria de dependências de execução: nenhum alerta. O override de minimatch 11.0.1 está limitado ao fingerprint do Expo; a geração de fingerprint foi validada.
-- Exportação do bundle Android pelo Metro aprovada; prévia web exportada.
-- Build web existente e verificações de sitemap e HTML público aprovados durante a entrega.
-- Prévia web: criação e recuperação após recarregar, novo formulário vazio, subtarefa bloqueada, liberação após concluir a anterior, impedimento de reabrir a anterior com sucessora ativa e tema escuro.
-- Expo Router: rota /quadro aberta pela navegação da interface. O layout raiz preserva o estado da demonstração entre rotas.
+- 160 testes aprovados: domínio móvel, SQLite via Node, recuperação de rede/disco, identidade, prazo offline, fila e conflitos; contratos PostgreSQL incluem deduplicação, campos concorrentes, subtarefas, anexos, permissões e sessão revogada.
+- TypeScript e lint aprovados; bundles Android e prévia web exportados. Expo Doctor: 20/20 verificações aprovadas.
+- Site compilado, com 10 páginas públicas e shell privado verificados.
+- Dependências auditadas sem vulnerabilidades; versões fixas e lockfile próprio.
+- Requisições HTTP sem autenticação aos dois RPCs retornaram 401.
+- Supabase: wrappers públicos SECURITY INVOKER, execução anônima negada, search_path fixo e recibos privados sem acesso direto. O aviso informativo de RLS sem políticas no ledger é intencional: acesso somente por RPC. [Referência do advisor](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
 
-Os testes SQLite automatizados exercitam o contrato de SQL e transações por um adaptador Node. Eles não substituem a execução do expo-sqlite no aparelho Android. A prévia web usa armazenamento de navegador e também não certifica o módulo nativo.
+O teste autenticado no servidor com sessão interna foi bloqueado pela revisão automática. Não se acessaram tokens/sessões para contornar esse bloqueio. A validação deve usar login normal do usuário. Testes PostgreSQL locais usam somente identidades fictícias.
 
-## Validação Android com Expo Go
+## Roteiro Android
 
-O aparelho precisa de Expo Go compatível com SDK 58 e da mesma rede do computador. Na pasta mobile, executar npm ci e npm start; ler o QR do terminal. Seguir o roteiro do README do aplicativo. Registrar especialmente:
+1. Recarregar no Expo Go; Entrar na minha conta com credenciais existentes, sem enviá-las ao chat. Conferir empresa e perfil.
+2. Criar card de teste com responsável elegível; conferir código oficial e chegada no site.
+3. Ativar modo avião após carregar; editar, comentar, criar subtarefas sequenciais e incluir foto/documento. Conferir fila e persistência ao reabrir quando viável no Expo Go.
+4. Reconectar; conferir fila confirmada, comentários e arquivos no site sem duplicação.
+5. Alterar o mesmo título no site enquanto o telefone está offline. Reconectar, revisar conflito, adotar servidor e conferir versão local arquivada.
+6. Trocar conta/empresa com pendências, conferir isolamento e retornar à conta original.
+7. Conferir expiração após 24 horas e revalidação preservando fila. Não alterar relógio de aparelho cotidiano para testar.
+8. Concluir/reabrir e conferir novo ID com vínculo permanente. Excluir somente card aberto de teste.
 
-- Abertura do banco SQLite e persistência após encerrar e reabrir o projeto.
-- Inclusão de fotos da câmera/galeria e documentos, com bytes preservados fora do cache temporário.
-- Criação, edição, movimentação e conclusão em modo avião após a carga inicial.
-- Respeito ao limite de 24 horas sem perder operações pendentes.
-- Teclado, rolagem, botão voltar do Android e áreas inferiores acessíveis.
+Registrar SQLite e SecureStore nativos, câmera/galeria, bytes dos anexos, teclado, rolagem e retomada. Prévia web e testes Node não certificam módulos no Android.
 
-## Pendências para operação real
+## Pendências do escopo total
 
-Login e sessão reais, armazenamento separado por conta/empresa, sincronização idempotente, revisão de conflitos, transporte remoto de arquivos, presença compartilhada com a web e paridade administrativa continuam nas entregas M2 e M3. Push remoto, abertura completamente offline em build próprio, migração entre versões instaladas e piloto iOS estão na M4. Biometria e bloqueio permanecem na etapa futura M5.
+M3: presença compartilhada e administração completa. M4: build próprio, push, partida fria offline, atualização e piloto Android/iOS. M5: biometria e bloqueio. Retenção/limite de armazenamento e proteção adicional de dados locais precisam ser definidos antes do piloto de produção.

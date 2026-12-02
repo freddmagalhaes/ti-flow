@@ -1,48 +1,34 @@
 # TI Flow para Android e iOS
 
-Primeira entrega M1, versão 0.1.0: demonstração local em React Native e Expo SDK 58, para validar no Expo Go do Android. Nenhuma conta real, chave Supabase ou operação de produção é utilizada. A interface explica esta separação e mantém o envio remoto desabilitado.
+Versão 0.2.0, entrega M2: login real, trabalho offline, sincronização e revisão de conflitos. A demonstração continua separada das contas reais. Expo SDK 58, React Native, Expo Router e SQLite.
 
-## Executar no Expo Go
+## Executar
 
-Com Node compatível com o SDK Expo instalado, abra um terminal nesta pasta:
+Nesta pasta, executar npm ci e npm start. Ler o QR no Expo Go Android compatível com SDK 58, na mesma rede do computador. Usar Entrar na minha conta com credenciais existentes. Login identifica empresa e perfil; não há lista pública de empresas. Primeira carga exige internet. A prévia web permanece em demonstração e não permite login real.
 
-```powershell
-npm ci
-npm start
-```
+Endpoint e chave publicável estão em src/backend.ts. Podem ser substituídos por EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Nunca incluir service_role, senha de banco ou chaves Resend/Asaas no app. A migração 20261201143056_mobile_offline_sync.sql deve estar aplicada ao backend de destino.
 
-Abra o Expo Go no Android e leia o QR exibido no terminal. Computador e telefone devem estar na mesma rede. O Expo Go deve suportar o SDK 58; se houver incompatibilidade, consulte a versão suportada no próprio aplicativo antes de mudar dependências. Não atualize apenas o pacote React Native isoladamente.
+Se necessário, npx expo start --go --tunnel cria URL temporária e pode exigir pacote adicional. Expo Go depende do servidor para carregar o projeto; partida fria offline e atualizações serão validadas em build próprio.
 
-Se a rede impedir o acesso LAN, execute `npx expo start --go --tunnel`. O túnel pode exigir instalação de um pacote adicional, e sua URL é temporária. A primeira carga do projeto exige conexão ao computador. O Expo Go é um ambiente de desenvolvimento; abertura totalmente offline e sobrevivência a atualizações precisam também de teste em um build próprio.
+## Operação
 
-## O que testar nesta entrega
+- Criar, editar, mover, concluir e reabrir como continuação. Concluídos ficam no histórico; somente abertos podem ser excluídos.
+- Subtarefas mantêm datas e bloqueio opcional pela conclusão real da anterior.
+- Alterações são salvas antes da confirmação local. Pendências mostra fila, falhas, conflitos e confirmação do servidor.
+- Acesso offline dura até 24 horas da validação autenticada. Depois, conectar para revalidar; fila não é apagada.
+- Fotos/documentos ficam no aparelho e são enviados ao reconectar. Arquivos remotos precisam ser baixados para consulta offline. Limite de 10 MB por arquivo.
+- Adotar versão do servidor num conflito arquiva a cadeia local para consulta sem sobrescrever o servidor.
+- Trocar conta/empresa avisa sobre pendências e mantém filas separadas. Troca de empresa exige conexão e perfil administrador do sistema.
 
-1. Toque em Explorar demonstração. Existem quatro cards fictícios e uma equipe de demonstração.
-2. Crie uma atividade, mova entre as quatro etapas, edite e confira que um novo formulário começa vazio.
-3. No card Preparar notebooks da equipe, abra Subtarefas. A segunda fica bloqueada até concluir a primeira. Tente reabrir a primeira depois de iniciar a segunda; a regra deve impedir a operação.
-4. Desconecte a rede depois de carregar o projeto. Crie um card, comente e inclua uma foto/documento. Feche e reabra o projeto quando viável no Expo Go e confira os registros. O teste de partida fria offline será repetido em build próprio.
-5. Consulte Pendências: cada ação fica preservada na fila; o aplicativo não simula aceite de servidor nem esvazia a fila ao detectar rede.
-6. Conclua um card e encontre-o no Histórico. A edição e exclusão ficam indisponíveis. Uma continuação local mantém o vínculo ao original.
-7. Troque o tema e reabra o projeto. A aparência fica persistida. Em Mais, renove somente a sessão fictícia caso as 24 horas tenham expirado; isso não apaga registros.
+O banco conserva o nome ti-flow-mobile-demo.db por compatibilidade com M1; agora guarda escopos live e demo separados. Arquivos novos ficam em documents/ti-flow/modo/conta/empresa. Refresh token usa SecureStore; senhas não são salvas. Desinstalar/limpar dados do Expo Go pode remover arquivos e fila; armazenamento local não substitui backup.
 
-O banco nativo se chama ti-flow-mobile-demo.db e usa SQLite. Arquivos selecionados são copiados para documents/ti-flow-demo/demo-alex/demo-company. Desinstalar o Expo Go ou limpar seus dados pode remover o armazenamento local; isto não é uma forma de backup. Não use fotos ou informações reais de clientes nesta demonstração.
+## Verificar
 
-## Verificações de desenvolvimento
+Executar npm run typecheck, npm run lint, npm run export:android e npx expo-doctor. Na raiz, npm test verifica domínio móvel, SQLite e contratos PostgreSQL. npm run web serve só para prévia de layout. Seguir o [roteiro Android](../docs/mobile/VALIDACAO.md) com card de teste, modo avião, reconexão e conflito com site.
 
-```powershell
-npm run typecheck
-npm run export:android
-npx expo-doctor
-npm run lint
-```
+## Documentação
 
-Na raiz do repositório, `npm test` inclui testes do domínio móvel e do contrato SQLite, além da suíte web existente. A prévia opcional `npm run web` usa storage.web.ts, separado do SQLite nativo. Fotos/documentos persistentes são validados no dispositivo. A prévia web não deve ser publicada como substituta do site.
+- [Escopo e etapas](../docs/mobile/ESCOPO.md)
+- [Arquitetura](../docs/mobile/ARQUITETURA.md)
 
-A navegação usa Expo Router em src/app. O layout mantém a demonstração carregada entre as rotas de início, quadro, sincronização, configurações e edição de atividades.
-
-## Documentação e próximas entregas
-
-- [Escopo aprovado](../docs/mobile/ESCOPO.md)
-- [Arquitetura e contrato de sincronização](../docs/mobile/ARQUITETURA.md)
-
-A M2 conectará autenticação real e uma API de sincronização idempotente com tratamento de conflitos e dados separados por conta/empresa. A M3 completará administração, arquivos remotos e presença com a web. A M4 validará push e distribuição Android/iOS. Biometria e bloqueio permanecem na M5. Todos os itens continuam no escopo; a M1 não equivale ao aplicativo de produção concluído.
+Abertura M1 no Android confirmada; login/sincronização M2 precisam de validação no telefone. M3: administração completa e presença. M4: push/build próprio/iOS. M5: biometria e bloqueio.

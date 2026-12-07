@@ -9,12 +9,19 @@
     },
     "preview": {
       "distribution": "internal",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APK_DOWNLOAD": "1"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
       "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APK_DOWNLOAD": "0"
+      },
       "android": {
         "buildType": "app-bundle"
       }
